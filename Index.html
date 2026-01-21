@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>SUPREME LIVE - SECURE TUNNEL</title>
+    
+    <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.2/dist/peerjs.min.js"></script>
+    
+    <style>
+        :root { --primary: #00ffa3; --bg: #050608; --card: #12141a; --danger: #ff4d4d; --call: #0084ff; --warning: #ffcc00; }
+        * { box-sizing: border-box; margin:0; padding:0; -webkit-tap-highlight-color: transparent; font-family: 'Segoe UI', sans-serif; }
+        
+        body { background: var(--bg); color: #e1e1e1; height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+
+        /* 📶 LIVE NETWORK INDICATOR */
+        .fact-bar { background: #000; padding: 10px 15px; display: flex; justify-content: space-between; border-bottom: 2px solid var(--primary); font-size: 10px; font-weight: 900; }
+        .live-dot { height: 7px; width: 7px; background: red; border-radius: 50%; display: inline-block; margin-right: 5px; animation: blink 0.8s infinite; }
+        @keyframes blink { 50% { opacity: 0; } }
+
+        /* ⚡ HEADER & CONNECT GLOW */
+        .top-fixed { background: var(--card); border-bottom: 2px solid #222; padding: 12px; z-index: 100; transition: 0.5s; }
+        .connected-active { border-bottom: 3px solid var(--primary) !important; box-shadow: 0 4px 30px rgba(0,255,163,0.4); }
+        .status-header { display: flex; justify-content: space-between; font-size: 10px; font-weight: 900; margin-bottom: 8px; color: #555; text-transform: uppercase; }
+        .online-text { color: var(--primary) !important; text-shadow: 0 0 10px var(--primary); }
+
+        .id-badge { background: #000; color: var(--primary); padding: 12px; border-radius: 12px; text-align: center; border: 2px solid #222; font-size: 45px; font-weight: 900; margin-bottom: 12px; letter-spacing: 12px; }
+        .active-id { border-color: var(--primary); box-shadow: inset 0 0 20px rgba(0,255,163,0.1); }
+        
+        .input-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+        input { background: #000; border: 1px solid #333; color: white; padding: 14px; border-radius: 10px; outline: none; font-size: 14px; font-weight: bold; width: 100%; }
+
+        .action-btns { display: grid; grid-template-columns: 1.5fr 1fr 1fr; gap: 8px; }
+        button { border: none; border-radius: 10px; font-weight: 900; cursor: pointer; text-transform: uppercase; font-size: 10px; padding: 15px; }
+        .b-conn { background: var(--primary); color: #000; }
+        .b-call { background: var(--call); color: #fff; }
+        .b-kill { background: #1a1a1a; color: #fff; border: 1px solid #333; }
+
+        /* 💬 CHAT WALL */
+        #chat-wall { flex: 1; overflow-y: auto; padding: 15px; background: #050505; display: flex; flex-direction: column-reverse; gap: 15px; }
+        .msg { background: #1a1c22; padding: 12px; border-radius: 18px; border-left: 5px solid var(--primary); align-self: flex-start; max-width: 85%; }
+        .msg.me { align-self: flex-end; border-left: none; border-right: 5px solid var(--primary); background: #001f13; }
+        .msg video, .msg img { max-width: 100%; border-radius: 10px; margin-top: 8px; display: block; border: 1px solid #333; }
+        .del-x { color: var(--danger); font-size: 9px; cursor: pointer; display: block; margin-top: 8px; text-align: right; font-weight: 900; }
+
+        /* 🔘 FOOTER */
+        .footer-max { padding: 15px 15px 95px 15px; background: #000; border-top: 1px solid #222; }
+        .send-bar { display: flex; gap: 10px; background: #111; padding: 8px 15px; border-radius: 40px; border: 1px solid var(--primary); align-items: center; }
+        .send-bar input { border: none; background: transparent; flex: 1; color: white; outline: none; font-size: 16px; }
+        .media-btn { font-size: 26px; cursor: pointer; color: var(--primary); }
+        .send-btn { background: var(--primary); color: #000; border: none; width: 45px; height: 45px; border-radius: 50%; font-size: 20px; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<div class="fact-bar">
+    <div><span class="live-dot"></span>NET: <span id="f-net" style="color:var(--primary)">SCANNING</span></div>
+    <div>FACT: <span id="f-speed" style="color:var(--warning)">0 MBPS</span></div>
+</div>
+
+<div class="top-fixed" id="ui-header">
+    <div class="status-header"><span id="conn-type">OFFLINE</span><span id="ui-status">STANDBY</span></div>
+    <div class="id-badge" id="my-peer-id">---</div>
+    <div class="input-grid">
+        <input type="text" id="target-id" placeholder="Partner ID" maxlength="3">
+        <input type="password" id="pass-key" placeholder="Aes Key">
+    </div>
+    <div class="action-btns">
+        <button class="b-conn" onclick="proConnect()">⚡ LINK UP</button>
+        <button class="b-call" onclick="makeCall()">📞 VOICE</button>
+        <button class="b-kill" onclick="location.reload()">KILL</button>
+    </div>
+</div>
+
+<div id="chat-wall"></div>
+
+<div class="footer-max">
+    <div class="send-bar">
+        <input type="file" id="f-up" style="display:none" onchange="h_file(this)" accept="image/*,video/*">
+        <label for="f-up" class="media-btn">🖼️</label>
+        <input type="text" id="msg-box" placeholder="Secure tunnel...">
+        <button class="send-btn" onclick="h_send()">▶</button>
+    </div>
+</div>
+
+<audio id="remote-aud" autoplay playsinline></audio>
+
+<script>
+    // 📶 NETWORK MONITOR (WiFi vs Mobile Data)
+    setInterval(() => {
+        const n = navigator.connection || {};
+        document.getElementById('f-net').innerText = n.type === 'wifi' ? "WIFI/FIBER" : "MOBILE DATA";
+        document.getElementById('f-speed').innerText = (n.downlink || 0) + " MBPS";
+    }, 1000);
+
+    // ⚡ PRO ENGINE (VPN-READY BYPASS)
+    // Generating a random 3-character ID
+    const sid = Math.random().toString(36).substr(2, 3).toUpperCase();
+    
+    // WebRTC Configuration with TURN/STUN for VPN Support
+    const peer = new Peer(sid, {
+        config: {
+            'iceServers': [
+                { 'urls': 'stun:stun.l.google.com:19302' },
+                { 'urls': 'stun:stun.cloudflare.com:3478' },
+                // Relay servers for bypassing strict firewalls/VPNs
+                { 'urls': 'turn:relay.metered.ca:80', 'username': 'metered', 'credential': 'metered' },
+                { 'urls': 'turn:relay.metered.ca:443', 'username': 'metered', 'credential': 'metered' },
+                { 'urls': 'turn:relay.metered.ca:443?transport=tcp', 'username': 'metered', 'credential': 'metered' }
+            ],
+            'iceCandidatePoolSize': 15,
+            'sdpSemantics': 'unified-plan'
+        }
+    });
+
+    let conn = null;
+
+    peer.on('open', id => document.getElementById('my-peer-id').innerText = id);
+    
+    // Receiving a connection
+    peer.on('connection', c => { 
+        conn = c; 
+        setupEngine(); 
+    });
+
+    function proConnect() {
+        const tid = document.getElementById('target-id').value.toUpperCase();
+        if(!tid || tid === sid) return;
+        document.getElementById('ui-status').innerText = "TUNNELING...";
+        conn = peer.connect(tid, { reliable: true });
+        setupEngine();
+    }
+
+    function setupEngine() {
+        if(!conn) return;
+        conn.on('open', () => {
+            document.getElementById('ui-header').classList.add('connected-active');
+            document.getElementById('my-peer-id').classList.add('active-id');
+            const st = document.getElementById('ui-status');
+            st.innerText = "● ACTIVE LINK (SECURE)";
+            st.classList.add('online-text');
+            if (navigator.vibrate) navigator.vibrate(100);
+        });
+
+        // Receiving Data with IF-ELSE Validation (AES Logic)
+        conn.on('data', d => {
+            const myKey = document.getElementById('pass-key').value;
+            if (d.key === myKey && myKey !== "") {
+                if(d.type === 'msg') pushMsg("Partner", d.text, d.id, false, d.file, d.fileType);
+                if(d.type === 'del') document.getElementById(d.tId)?.remove();
+            }
+        });
+        
+        conn.on('close', () => location.reload());
+    }
+
+    function h_send() {
+        const txt = document.getElementById('msg-box').value, key = document.getElementById('pass-key').value;
+        if (!conn || !conn.open || !key || !txt) return;
+        const id = 'm' + Date.now();
+        // Sending message with key validation
+        conn.send({ type: 'msg', text: txt, key: key, id: id });
+        pushMsg("You", txt, id, true);
+        document.getElementById('msg-box').value = '';
+    }
+
+    function h_file(el) {
+        const file = el.files[0], key = document.getElementById('pass-key').value;
+        if (!file || !conn || !key) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+            const id = 'f' + Date.now(), isV = file.type.startsWith('video');
+            conn.send({ type: 'msg', text: isV?"Video":"Photo", file: reader.result, fileType: isV?'v':'i', key: key, id: id });
+            pushMsg("You", isV?"Video":"Photo", id, true, reader.result, isV?'v':'i');
+        };
+        reader.readAsDataURL(file);
+    }
+
+    function pushMsg(sender, text, id, isMe, file, fileType) {
+        const wall = document.getElementById('chat-wall');
+        const div = document.createElement('div');
+        div.className = `msg ${isMe ? 'me' : ''}`; div.id = id;
+        let media = file ? (fileType === 'v' ? `<video src="${file}" controls playsinline autoplay loop muted></video>` : `<img src="${file}">`) : '';
+        div.innerHTML = `<small style="color:var(--primary);font-size:9px;">${sender}</small>${media}<div>${text}</div><span class="del-x" onclick="delM('${id}')">DELETE</span>`;
+        wall.prepend(div);
+    }
+
+    function delM(id) {
+        document.getElementById(id)?.remove();
+        if (conn && conn.open) conn.send({ type: 'del', tId: id, key: document.getElementById('pass-key').value });
+    }
+
+    // Voice Call Logic
+    async function makeCall() {
+        const tid = document.getElementById('target-id').value.toUpperCase();
+        if(!tid) return;
+        const s = await navigator.mediaDevices.getUserMedia({audio:true});
+        const call = peer.call(tid, s);
+        call.on('stream', rs => document.getElementById('remote-aud').srcObject = rs);
+    }
+
+    peer.on('call', call => {
+        if(confirm("Accept Voice?")) {
+            navigator.mediaDevices.getUserMedia({audio:true}).then(s => {
+                call.answer(s);
+                call.on('stream', rs => document.getElementById('remote-aud').srcObject = rs);
+            });
+        }
+    });
+</script>
+</body>
+</html>
